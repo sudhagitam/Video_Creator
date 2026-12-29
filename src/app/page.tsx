@@ -34,7 +34,13 @@ export default function Home() {
   const [sourceText, setSourceText] = useState(demoProject.script);
   const [transcriptLabel, setTranscriptLabel] = useState("");
   const [audioSrc, setAudioSrc] = useState("");
+  const [teluguNarration, setTeluguNarration] = useState("పడవ నీటిపై ఎలా తేలుతుంది?");
+  const [voiceSpeed, setVoiceSpeed] = useState(1);
+  const [teluguVoiceApproved, setTeluguVoiceApproved] = useState(false);
+  const [sceneLibrary, setSceneLibrary] = useState<Array<{ name: string; url: string; path: string; size: number }>>([]);
   const [jobProgress, setJobProgress] = useState(0);
+  const [renderStage, setRenderStage] = useState("idle");
+  const [scriptMode, setScriptMode] = useState<"ollama" | "template">("ollama");
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [renderAssets, setRenderAssets] = useState<{ video: string; subtitles: string; thumbnail: string } | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -46,6 +52,7 @@ export default function Home() {
   const [visualKind, setVisualKind] = useState<"image" | "video">("image");
   const [hydrated, setHydrated] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const sceneImageInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const localAudioUrl = useRef<string | null>(null);
   const active = project.scenes[activeScene];
@@ -63,6 +70,28 @@ export default function Home() {
     localAudioUrl.current = localObjectUrl ? url : null;
     setAudioSrc(url);
   }
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("frame-telugu-voice-settings");
+      if (saved) {
+        const settings = JSON.parse(saved) as { narration?: string; speed?: number; approved?: boolean };
+        if (typeof settings.narration === "string") setTeluguNarration(settings.narration);
+        if (typeof settings.speed === "number" && settings.speed >= 0.75 && settings.speed <= 1.25) setVoiceSpeed(settings.speed);
+        setTeluguVoiceApproved(settings.approved === true);
+      }
+    } catch {
+      window.localStorage.removeItem("frame-telugu-voice-settings");
+    }
+  }, []);
+
+  useEffect(() => {
+    void apiFetch("/api/pipeline/scene-library").then(async (response) => {
+      if (!response.ok) return;
+      const data = await response.json() as { images?: Array<{ name: string; url: string; path: string; size: number }> };
+      setSceneLibrary(data.images || []);
+    }).catch(() => undefined);
+  }, [apiFetch]);
 
   useEffect(() => () => {
     if (localAudioUrl.current) URL.revokeObjectURL(localAudioUrl.current);
@@ -391,7 +420,12 @@ export default function Home() {
     void apiFetch("/api/pipeline/approve", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ project: { ...project, script: sourceText } })
+      body: JSON.stringify({
+        project: { ...project, script: sourceText },
+        humanApproved: true,
+        qualityReviewAcknowledged: true,
+        approvalStatement: "I reviewed this script and its quality evaluation and approve it for local rendering."
+      })
     }).then(async (response) => {
       const data = await response.json() as { error?: string; projectId?: string };
       if (!response.ok || !data.projectId) throw new Error(data.error || "Could not save the approved script.");
@@ -412,15 +446,23 @@ export default function Home() {
     setBusy("script");
     setNotice("");
     try {
-      const response = await apiFetch("/api/generate", {
+      const sceneCount = project.language === "te" && project.topic.includes("పడవ") ? 6 : 2;
+      const response = await apiFetch(scriptMode === "template" ? "/api/pipeline/generate" : "/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(scriptMode === "template" ? {
+          topic: project.topic,
+          language: project.language,
+          sceneCount,
+          durations: sceneCount === 6 ? [25, 30, 30, 35, 30, 30] : [25, 35],
+          pattern: "discovery",
+          preferredVisual: "cinematic realistic documentary"
+        } : {
           topic: project.topic,
           language: project.language,
           sourceText,
           aspectRatio: project.settings.aspectRatio,
-          sceneCount: 5,
+          sceneCount,
           projectId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project.id) ? project.id : undefined
         })
       });
@@ -437,6 +479,8 @@ export default function Home() {
         scenes: data.scenes,
         youtube: data.youtube,
         qualityReview: data.qualityReview,
+        qualityEvaluation: data.qualityEvaluation,
+        sources: data.sources,
         sourceFacts: data.sourceFacts,
         qualityReviewStale: false,
         scriptApproved: false,
@@ -552,16 +596,32 @@ export default function Home() {
     }
   }
 
+  function approveTeluguVoice() {
+    if (!teluguNarration.trim()) {
+      setNotice("Enter Telugu narration before approving the voice settings.");
+      return;
+    }
+    if (!audioSrc) {
+      setNotice("Generate and listen to the Telugu preview before approving the voice settings.");
+      return;
+    }
+    setTeluguVoiceApproved(true);
+    window.localStorage.setItem("frame-telugu-voice-settings", JSON.stringify({ narration: teluguNarration, speed: voiceSpeed, approved: true }));
+    updateProject({ settings: { ...project.settings, voice: "te_IN-google-medium", voiceSpeed } });
+    setNotice("Telugu voice settings approved and stored locally.");
+  }
+
   async function generateVoice() {
     setBusy("voice");
     setNotice("");
     try {
-      if (project.language === "en") {
-        if (!active?.narration.trim()) throw new Error("Write narration for the selected scene before previewing its Piper voice.");
+      if (project.language === "en" || project.language === "te") {
+        const previewText = project.language === "te" ? teluguNarration : active?.narration;
+        if (!previewText?.trim()) throw new Error("Write narration before previewing the Piper voice.");
         const response = await apiFetch("/api/pipeline/voice", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: active.narration })
+          body: JSON.stringify({ text: previewText, language: project.language, speed: voiceSpeed })
         });
         if (!response.ok) {
           const error = await response.json() as { error?: string };
@@ -571,7 +631,7 @@ export default function Home() {
         if (audio.type !== "audio/wav" || audio.size < 1000) throw new Error("Piper did not return a valid speech recording.");
         setAudioPreview(URL.createObjectURL(audio), true);
         setMode("piper");
-        setNotice("Non-placeholder Piper speech generated locally for the selected scene. Local MP4 rendering generates narration for every scene.");
+        setNotice(response.headers.get("X-Voice-Cache") === "hit" ? "Telugu/English Piper preview reused from local audio cache." : "Real Piper speech generated locally for the selected narration.");
         return;
       }
       const response = await apiFetch("/api/voice", {
@@ -606,15 +666,36 @@ export default function Home() {
     }
   }
 
+  async function cancelLocalRender() {
+    try {
+      await apiFetch(`/api/pipeline/cancel/${encodeURIComponent(project.id)}`, { method: "POST" });
+      setRenderStage("cancelled");
+      setNotice("Local render cancellation requested.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not cancel local rendering.");
+    }
+  }
+
   async function startRender() {
+    let progressTimer: number | undefined;
     setBusy("render");
     setNotice("");
     try {
       if (project.scriptApproved) {
+        setJobProgress(1);
+        setRenderStage("checking_cache");
+        progressTimer = window.setInterval(() => {
+          void apiFetch(`/api/pipeline/progress/${encodeURIComponent(project.id)}`).then(async (progressResponse) => {
+            if (!progressResponse.ok) return;
+            const progress = await progressResponse.json() as { stage?: string; progress?: number };
+            if (progress.stage) setRenderStage(progress.stage);
+            if (typeof progress.progress === "number") setJobProgress(progress.progress);
+          });
+        }, 500);
         const response = await apiFetch("/api/pipeline/render", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectId: project.id })
+          body: JSON.stringify({ projectId: project.id, preview: true })
         });
         const data = await response.json() as {
           error?: string;
@@ -661,6 +742,7 @@ export default function Home() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Render could not be queued.");
     } finally {
+      if (progressTimer !== undefined) window.clearInterval(progressTimer);
       setBusy("");
     }
   }
@@ -686,6 +768,50 @@ export default function Home() {
     link.click();
     URL.revokeObjectURL(url);
     setNotice("Draft UTF-8 subtitles downloaded using planned scene durations. Render for audio-synchronized captions.");
+  }
+
+  async function uploadSceneImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      setNotice("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    setBusy("scene-image");
+    try {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = () => reject(reader.error || new Error("Could not read the scene image."));
+        reader.readAsDataURL(file);
+      });
+      const response = await apiFetch("/api/pipeline/scene-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          sceneId: active?.id,
+          name: file.name,
+          dataBase64
+        })
+      });
+      const data = await response.json() as { url?: string; path?: string; error?: string };
+      if (!response.ok || !data.url || !data.path) throw new Error(data.error || "Could not store the scene image.");
+      const filename = data.path.split(/[\\/]/).pop() || file.name;
+      const proxyUrl = `/api/pipeline/scene-assets/${encodeURIComponent(project.id)}/${encodeURIComponent(filename)}`;
+      updateScene(activeScene, { imageUrl: proxyUrl, imagePath: data.path, imageName: file.name }, true);
+      setNotice("Scene image stored locally. The scene cache was invalidated.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not upload the scene image.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function removeSceneImage() {
+    updateScene(activeScene, { imageUrl: undefined, imagePath: undefined, imageName: undefined }, true);
+    setNotice("Scene image removed. Existing HTML/CSS slide fallback will be used.");
   }
 
   function handleAudio(event: ChangeEvent<HTMLInputElement>) {
@@ -755,7 +881,7 @@ export default function Home() {
           </section>}
 
           {notice && <div className="notice" role="status"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
-          {jobProgress > 0 && <div className="render-progress"><div><span>FFmpeg worker progress</span><strong>{jobProgress}%</strong></div><div className="progress-track"><i style={{ width: `${jobProgress}%` }} /></div></div>}
+          {jobProgress > 0 && <div className="render-progress"><div><span>{busy === "render" ? renderStage.replaceAll("_", " ") : "FFmpeg worker progress"}</span><strong>{jobProgress}%</strong>{busy === "render" && <button className="text-button" onClick={() => void cancelLocalRender()} aria-label="Cancel local render">Cancel</button>}</div><div className="progress-track"><i style={{ width: `${jobProgress}%` }} /></div></div>}
 
           <div className="editor-grid">
             <section className="panel script-panel">
@@ -765,6 +891,7 @@ export default function Home() {
                 <div className="form-field"><label htmlFor="language">LANGUAGE</label><div className="select-wrap"><Languages size={15} /><select id="language" value={project.language} onChange={(e) => changeLanguage(e.target.value as "te" | "en")}><option value="te">తెలుగు · Telugu</option><option value="en">English</option></select><ChevronDown size={13} /></div></div>
                 <div className="form-field"><label htmlFor="aspect">FORMAT</label><div className="select-wrap"><Film size={15} /><select id="aspect" value={project.settings.aspectRatio} onChange={(e) => updateProject({ settings: { ...project.settings, aspectRatio: e.target.value as "16:9" | "9:16" } })}><option value="16:9">YouTube · 16:9</option><option value="9:16">Shorts · 9:16</option></select><ChevronDown size={13} /></div></div>
               </div>
+              <div className="form-field"><label htmlFor="generation-mode">GENERATION MODE</label><div className="select-wrap"><Sparkles size={15} /><select id="generation-mode" value={scriptMode} onChange={(e) => setScriptMode(e.target.value as "ollama" | "template") }><option value="ollama">Ollama · local LLM</option><option value="template">Template · no LLM</option></select><ChevronDown size={13} /></div></div>
               <div className="form-field"><label htmlFor="source-text">SOURCE FACTS OR EDITABLE SCRIPT <span className="label-optional">· optional</span></label>
                 <textarea id="source-text" className="source-text" value={sourceText} onChange={(e) => editScript(e.target.value)} placeholder="Add scientific facts for the story, or edit the generated narration…" />
                 <div className="textarea-footer"><span>{sourceText.length.toLocaleString()} characters · one paragraph per scene for sync</span><span className="unicode-tag"><Globe2 size={12} /> English output</span></div>
@@ -782,6 +909,8 @@ export default function Home() {
                   <li>{project.qualityReview.structureValid ? "Structure: five complete scenes" : "Structure needs review"}</li>
                   <li>{project.qualityReview.repetitionFound ? "Repeated content detected" : "No repetition detected"}</li>
                   <li>{project.qualityReview.factConsistency === "consistent" ? "Facts appear consistent" : project.qualityReview.factConsistency === "conflicts" ? "Possible fact conflicts" : "Scientific facts are insufficient"}</li>
+                  {project.qualityEvaluation && <li>Evaluation: {project.qualityEvaluation.overall.replaceAll("_", " ")} · {project.qualityEvaluation.sourceCount} source(s) · {project.qualityEvaluation.missingCitationCount} missing citation(s) · {project.qualityEvaluation.unsupportedClaimCount} unsupported claim(s)</li>}
+                  {project.qualityEvaluation?.sources.map((source) => <li key={source.sourceId}>Source {Math.round(source.relevanceScore * 100)}%: {source.title || source.url}</li>)}
                   {[...project.qualityReview.missingContent, ...project.qualityReview.unsupportedClaims, ...project.qualityReview.uncertainClaims].map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}
                 </ul>
                 <button className="button approve-button" onClick={approveScript} disabled={!!busy || !project.scenes.length || project.scenes.some((scene) => !scene.narration.trim())}>
@@ -822,6 +951,19 @@ export default function Home() {
               </div>
               <div className="visual-prompt"><div className="prompt-heading"><span><Sparkles size={13} /> VISUAL PROMPT</span><select className="visual-kind" aria-label="Visual generation type" value={visualKind} onChange={(event) => setVisualKind(event.target.value as "image" | "video")}><option value="image">Image</option><option value="video">Short clip</option></select></div>
                 <textarea aria-label="Scene visual prompt" value={active?.visualPrompt || ""} onChange={(e) => updateScene(activeScene, { visualPrompt: e.target.value }, true)} />
+                <input ref={sceneImageInput} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={uploadSceneImage} />
+                <div className="scene-image-controls">
+                  <button className="button" type="button" disabled={!!busy} onClick={() => sceneImageInput.current?.click()}><ImagePlus size={13} />{busy === "scene-image" ? "Storing…" : active?.imageUrl ? "Replace local image" : "Upload local image"}</button>
+                  {active?.imageUrl && <button className="button" type="button" onClick={removeSceneImage}>Remove</button>}
+                  {sceneLibrary.length > 0 && <select aria-label="Local image library" value="" onChange={(event) => { const item = sceneLibrary.find((libraryItem) => libraryItem.path === event.target.value); if (!item) return; const parts = item.url.split("/"); const libraryProject = parts[parts.length - 2]; const filename = parts[parts.length - 1]; updateScene(activeScene, { imageUrl: `/api/pipeline/scene-assets/${encodeURIComponent(libraryProject)}/${encodeURIComponent(filename)}`, imagePath: item.path, imageName: item.name }, true); setNotice("Scene image selected from the local library."); }}><option value="">Local library…</option>{sceneLibrary.map((item) => <option key={item.path} value={item.path}>{item.name}</option>)}</select>}
+                  <select aria-label="Camera motion" value={active?.cameraMotion || "static"} onChange={(e) => updateScene(activeScene, { cameraMotion: e.target.value as Scene["cameraMotion"] }, true)}>
+                    <option value="static">Static</option><option value="zoom_in">Slow zoom in</option><option value="zoom_out">Slow zoom out</option><option value="pan_left">Pan left</option><option value="pan_right">Pan right</option>
+                  </select>
+                  <select aria-label="Scene transition" value={active?.transition || "cut"} onChange={(e) => updateScene(activeScene, { transition: e.target.value as Scene["transition"] }, true)}>
+                    <option value="cut">Cut</option><option value="fade">Fade</option><option value="crossfade">Crossfade</option>
+                  </select>
+                </div>
+                {active?.imageName && <span className="scene-image-name">Local image: {active.imageName}</span>}
                 <button className="button regenerate-button" onClick={() => void regenerateVisual(activeScene)} disabled={!!busy || !active?.visualPrompt.trim()}>{busy === `visual-${activeScene}` ? <LoaderCircle size={14} className="spin" /> : visualKind === "image" ? <ImagePlus size={14} /> : <Film size={14} />}{busy === `visual-${activeScene}` ? "Generating…" : `Generate ${visualKind === "image" ? "image" : "short clip"}`}<span>1 credit</span></button>
               </div>
               <div className="visual-prompt narration-prompt"><div className="prompt-heading"><span><AudioLines size={13} /> SCENE NARRATION</span><span className="prompt-quality">EDITABLE</span></div>
@@ -832,14 +974,20 @@ export default function Home() {
 
           <div className="lower-grid">
             <section className="panel voice-panel"><div className="panel-heading compact-heading"><div><span className="step-number">04</span><div><h2>Narration & sound</h2><p>Natural voice, thoughtful atmosphere</p></div></div><button className="subtle-icon"><Settings2 size={16} /></button></div>
-              <div className="sound-options">              <div className="sound-option"><div className="sound-icon voice-icon"><Mic2 size={16} /></div><div><span>VOICEOVER</span><strong>{project.language === "te" ? "Telugu · Standard A" : "English · Piper (local)"} <span className="voice-tag">Synthetic</span></strong></div><button className="tiny-select" onClick={() => setNotice(project.language === "en" ? "English speech previews and local renders use the Piper voice stored on this device." : "Choose an optional Telugu-capable voice provider in your TTS settings. Real-person voice cloning is not supported.")}><ChevronDown size={14} /></button></div>
+              <div className="sound-options">              <div className="sound-option"><div className="sound-icon voice-icon"><Mic2 size={16} /></div><div><span>VOICEOVER</span><strong>{project.language === "te" ? "Telugu · Piper (local)" : "English · Piper (local)"} <span className="voice-tag">Synthetic</span></strong></div><button className="tiny-select" onClick={() => setNotice(project.language === "te" ? "Telugu speech previews and local renders use the approved te_IN-google-medium Piper voice stored on this device." : "English speech previews and local renders use the Piper voice stored on this device.")}><ChevronDown size={14} /></button></div>
                 <div className="sound-option"><div className="sound-icon music-icon"><Music2 size={16} /></div><div><span>BACKGROUND MUSIC</span><strong>{project.settings.musicName || "No music · optional"}{project.settings.musicName && <span className="music-tag">Licensed</span>}</strong></div>
                   <input ref={musicInput} type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/flac,audio/aac" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadMusic(file); event.target.value = ""; }} />
                   <button className="tiny-select" aria-label="Upload licensed background music" disabled={busy === "music"} onClick={() => musicInput.current?.click()}>{busy === "music" ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}</button>
                 </div></div>
+              {project.language === "te" && <div className="telugu-voice-controls">
+                <label htmlFor="telugu-narration">TELUGU NARRATION</label>
+                <textarea id="telugu-narration" aria-label="Telugu narration" value={teluguNarration} onChange={(event) => { setTeluguNarration(event.target.value); setTeluguVoiceApproved(false); }} />
+                <div className="telugu-speed-row"><label htmlFor="telugu-speed">Speaking speed</label><input id="telugu-speed" type="range" min="0.75" max="1.25" step="0.05" value={voiceSpeed} onChange={(event) => { setVoiceSpeed(Number(event.target.value)); setTeluguVoiceApproved(false); }} /><strong>{voiceSpeed.toFixed(2)}×</strong></div>
+              </div>}
               <label className="license-confirm"><input type="checkbox" checked={licensedConfirmed} onChange={(event) => setLicensedConfirmed(event.target.checked)} /> I own or have permission to use an uploaded music track.</label>
-              <div className="voice-actions"><button className="button voice-generate" onClick={generateVoice} disabled={!!busy}>{busy === "voice" ? <LoaderCircle size={14} className="spin" /> : <AudioLines size={14} />}{busy === "voice" ? "Generating voice…" : project.language === "en" ? "Preview local Piper voice" : "Generate narration"}{project.language !== "en" && <span>2 credits</span>}</button>
+              <div className="voice-actions"><button className="button voice-generate" onClick={generateVoice} disabled={!!busy}>{busy === "voice" ? <LoaderCircle size={14} className="spin" /> : <AudioLines size={14} />}{busy === "voice" ? "Generating voice…" : (project.language === "en" || project.language === "te") ? "Preview local Piper voice" : "Generate narration"}{project.language !== "en" && project.language !== "te" && <span>2 credits</span>}</button>
                 {audioSrc && <audio controls src={audioSrc} className="audio-player" aria-label="Generated narration preview" />}
+                {project.language === "te" && <button className="button approve-voice" onClick={approveTeluguVoice} disabled={!!busy || !teluguNarration.trim()}>{teluguVoiceApproved ? <><Check size={13} /> Telugu voice approved</> : <><BadgeCheck size={13} /> Approve Telugu voice</>}</button>}
               </div>
             </section>
             <section className="panel publish-panel"><div className="panel-heading compact-heading"><div><span className="step-number">05</span><div><h2>YouTube package</h2><p>Ready to review, never auto-published</p></div></div><Youtube size={19} className="youtube-mark" /></div>

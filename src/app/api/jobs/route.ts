@@ -23,7 +23,12 @@ const JobProjectSchema = z.object({
     mediaType: z.enum(["image", "video"]).optional(),
     mediaLabel: z.string().max(200).optional(),
     voiceUrl: z.string().max(120_000).optional(),
-    voicePath: z.string().max(1000).optional()
+    voicePath: z.string().max(1000).optional(),
+    imageUrl: z.string().max(5000).optional(),
+    imagePath: z.string().max(1000).optional(),
+    imageName: z.string().max(240).optional(),
+    cameraMotion: z.enum(["zoom_in", "zoom_out", "pan_left", "pan_right", "static"]).optional(),
+    transition: z.enum(["fade", "crossfade", "cut"]).optional()
   })).min(1).max(40),
   settings: z.object({
     aspectRatio: z.enum(["16:9", "9:16"]),

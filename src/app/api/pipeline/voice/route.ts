@@ -5,7 +5,9 @@ import { pipelineResponse } from "@/lib/server/local-pipeline";
 export const maxDuration = 180;
 
 const RequestSchema = z.object({
-  text: z.string().trim().min(1).max(4000)
+  text: z.string().trim().min(1).max(4000),
+  language: z.enum(["te", "en"]).default("en"),
+  speed: z.number().min(0.75).max(1.25).default(1)
 });
 
 export async function POST(request: Request) {

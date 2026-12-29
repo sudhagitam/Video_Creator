@@ -21,6 +21,11 @@ export interface Scene {
   mediaLabel?: string;
   voiceUrl?: string;
   voicePath?: string;
+  imageUrl?: string;
+  imagePath?: string;
+  imageName?: string;
+  cameraMotion?: "zoom_in" | "zoom_out" | "pan_left" | "pan_right" | "static";
+  transition?: "fade" | "crossfade" | "cut";
 }
 
 export interface VideoProject {
@@ -41,6 +46,7 @@ export interface VideoProject {
     musicUrl?: string;
     musicPath?: string;
     musicName?: string;
+    voiceSpeed?: number;
   };
   youtube?: {
     title: string;
@@ -57,6 +63,8 @@ export interface VideoProject {
     duration_seconds: number;
   };
   qualityReview?: ScriptQualityReview;
+  qualityEvaluation?: QualityEvaluationReport;
+  sources?: SourceMetadata[];
   qualityReviewStale?: boolean;
   scriptApproved?: boolean;
   sourceFacts?: string;
@@ -74,6 +82,8 @@ export interface GeneratedScript {
   script: string;
   scenes: Scene[];
   qualityReview?: ScriptQualityReview;
+  qualityEvaluation?: QualityEvaluationReport;
+  sources?: SourceMetadata[];
   sourceFacts?: string;
   youtube: {
     title: string;
@@ -82,6 +92,39 @@ export interface GeneratedScript {
   };
   provider: string;
   mock: boolean;
+}
+
+export interface SourceMetadata {
+  sourceId: string;
+  title: string;
+  url: string;
+  published: string;
+  retrievedAt: string;
+  excerpt: string;
+  relevanceScore: number;
+  injectionFlags: string[];
+}
+
+export interface ClaimCitation {
+  sceneId: string;
+  claim: string;
+  sourceIds: string[];
+  supported: boolean;
+  status: "supported" | "unsupported" | "missing_citation";
+}
+
+export interface QualityEvaluationReport {
+  overall: "pass" | "review_required" | "blocked";
+  retrievalUsed: boolean;
+  retrievalScoreMax: number;
+  sourceCount: number;
+  missingCitationCount: number;
+  unsupportedClaimCount: number;
+  injectionFlags: string[];
+  repetitionFound: boolean;
+  citations: ClaimCitation[];
+  missingCitations: string[];
+  sources: SourceMetadata[];
 }
 
 export interface ScriptQualityReview {

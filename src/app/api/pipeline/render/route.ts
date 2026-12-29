@@ -4,7 +4,7 @@ import { pipelineJson } from "@/lib/server/local-pipeline";
 
 export const maxDuration = 300;
 
-const RequestSchema = z.object({ projectId: z.string().uuid() });
+const RequestSchema = z.object({ projectId: z.string().uuid(), preview: z.boolean().default(false) });
 
 export async function POST(request: Request) {
   try {

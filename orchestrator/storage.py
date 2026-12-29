@@ -26,10 +26,14 @@ def _connect() -> sqlite3.Connection:
             project_json TEXT NOT NULL,
             approved_hash TEXT,
             render_json TEXT,
+            metadata_json TEXT,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )
     """)
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(projects)").fetchall()}
+    if "metadata_json" not in columns:
+        connection.execute("ALTER TABLE projects ADD COLUMN metadata_json TEXT")
     connection.commit()
     return connection
 
@@ -43,13 +47,14 @@ def save_draft(project: dict) -> None:
     encoded = json.dumps(project, ensure_ascii=False)
     with closing(_connect()) as connection, connection:
         connection.execute("""
-            INSERT INTO projects (id, title, topic, language, status, project_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)
+            INSERT INTO projects (id, title, topic, language, status, project_json, metadata_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               title = excluded.title, topic = excluded.topic, language = excluded.language,
               status = 'draft', project_json = excluded.project_json, approved_hash = NULL,
-              render_json = NULL, updated_at = excluded.updated_at
-        """, (project["id"], project["title"], project["topic"], project["language"], encoded, now, now))
+              render_json = NULL, metadata_json = excluded.metadata_json, updated_at = excluded.updated_at
+        """, (project["id"], project["title"], project["topic"], project["language"], encoded,
+              json.dumps({"sources": project.get("sources", []), "qualityEvaluation": project.get("qualityEvaluation"), "sourceFacts": project.get("sourceFacts", "")}, ensure_ascii=False), now, now))
 
 
 def approve_project(project: dict, approved_hash: str) -> None:
@@ -57,13 +62,15 @@ def approve_project(project: dict, approved_hash: str) -> None:
     encoded = json.dumps(project, ensure_ascii=False)
     with closing(_connect()) as connection, connection:
         result = connection.execute("""
-            INSERT INTO projects (id, title, topic, language, status, project_json, approved_hash, created_at, updated_at)
-            VALUES (?, ?, ?, ?, 'approved', ?, ?, ?, ?)
+            INSERT INTO projects (id, title, topic, language, status, project_json, approved_hash, metadata_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 'approved', ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               title = excluded.title, topic = excluded.topic, language = excluded.language,
               status = 'approved', project_json = excluded.project_json,
-              approved_hash = excluded.approved_hash, render_json = NULL, updated_at = excluded.updated_at
-        """, (project["id"], project["title"], project["topic"], project["language"], encoded, approved_hash, now, now))
+              approved_hash = excluded.approved_hash, render_json = NULL,
+              metadata_json = excluded.metadata_json, updated_at = excluded.updated_at
+        """, (project["id"], project["title"], project["topic"], project["language"], encoded, approved_hash,
+              json.dumps({"sources": project.get("sources", []), "qualityEvaluation": project.get("qualityEvaluation"), "sourceFacts": project.get("sourceFacts", "")}, ensure_ascii=False), now, now))
         if result.rowcount != 1:
             raise RuntimeError("The approved script could not be stored.")
 
@@ -81,6 +88,7 @@ def get_project(project_id: str) -> dict | None:
         "status": row["status"],
         "project": json.loads(row["project_json"]),
         "approved_hash": row["approved_hash"],
+        "metadata": json.loads(row["metadata_json"]) if row["metadata_json"] else {},
         "render": json.loads(row["render_json"]) if row["render_json"] else None,
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],

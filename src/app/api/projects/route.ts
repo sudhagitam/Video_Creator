@@ -23,7 +23,12 @@ const ProjectSchema = z.object({
     mediaType: z.enum(["image", "video"]).optional(),
     mediaLabel: z.string().max(200).optional(),
     voiceUrl: z.string().max(120_000).optional(),
-    voicePath: z.string().max(1000).optional()
+    voicePath: z.string().max(1000).optional(),
+    imageUrl: z.string().max(5000).optional(),
+    imagePath: z.string().max(1000).optional(),
+    imageName: z.string().max(240).optional(),
+    cameraMotion: z.enum(["zoom_in", "zoom_out", "pan_left", "pan_right", "static"]).optional(),
+    transition: z.enum(["fade", "crossfade", "cut"]).optional()
   })).max(40),
   status: z.enum(["draft", "queued", "processing", "ready", "failed"]),
   activeJobId: z.string().uuid().optional(),
@@ -47,8 +52,47 @@ const ProjectSchema = z.object({
     uncertainClaims: z.array(z.string().max(2000)).max(30)
   }).optional(),
   qualityReviewStale: z.boolean().optional(),
-  scriptApproved: z.boolean().optional(),
   sourceFacts: z.string().max(40_000).optional(),
+  sourceUrls: z.array(z.string().max(5000)).max(30).optional(),
+  sources: z.array(z.object({
+    sourceId: z.string().max(100),
+    title: z.string().max(500),
+    url: z.string().max(5000),
+    published: z.string().max(200),
+    retrievedAt: z.string().max(200),
+    excerpt: z.string().max(1000),
+    relevanceScore: z.number().min(0).max(1),
+    injectionFlags: z.array(z.string().max(200)).max(30)
+  })).max(30).optional(),
+  qualityEvaluation: z.object({
+    overall: z.enum(["pass", "review_required", "blocked"]),
+    retrievalUsed: z.boolean(),
+    retrievalScoreMax: z.number().min(0).max(1),
+    sourceCount: z.number().int().nonnegative(),
+    missingCitationCount: z.number().int().nonnegative(),
+    unsupportedClaimCount: z.number().int().nonnegative(),
+    injectionFlags: z.array(z.string().max(200)).max(30),
+    repetitionFound: z.boolean(),
+    citations: z.array(z.object({
+      sceneId: z.string().max(120),
+      claim: z.string().max(4000),
+      sourceIds: z.array(z.string().max(120)).max(30),
+      supported: z.boolean(),
+      status: z.enum(["supported", "unsupported", "missing_citation"])
+    })).max(100),
+    missingCitations: z.array(z.string().max(4000)).max(100),
+    sources: z.array(z.object({
+      sourceId: z.string().max(100),
+      title: z.string().max(500),
+      url: z.string().max(5000),
+      published: z.string().max(200),
+      retrievedAt: z.string().max(200),
+      excerpt: z.string().max(1000),
+      relevanceScore: z.number().min(0).max(1),
+      injectionFlags: z.array(z.string().max(200)).max(30)
+    })).max(30)
+  }).optional(),
+  scriptApproved: z.boolean().optional(),
   sourceAudioUrl: z.string().max(5000).optional(),
   sourceAudioPath: z.string().max(1000).optional(),
   sourceAudioName: z.string().max(240).optional(),

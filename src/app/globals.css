@@ -205,6 +205,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .regenerate-button { width: 100%; height: 31px; margin-top: 7px; border: 1px solid #e4e9e3; background: #fff; color: #5f6b61; font-size: 9px; }
 .regenerate-button:hover:not(:disabled) { background: #f8faf8; }
 .regenerate-button > span { margin-left: auto; color: #9da49e; font-size: 8px; font-weight: 400; }
+.scene-image-controls { margin-top: 7px; display: grid; grid-template-columns: auto auto 1fr 1fr 1fr; align-items: center; gap: 5px; }
+.scene-image-controls .button { height: 27px; padding: 0 7px; border: 1px solid #e4e9e3; background: #fff; color: #607162; font-size: 8px; }
+.scene-image-controls select { min-width: 0; height: 27px; border: 1px solid #e4e9e3; border-radius: 5px; background: #fff; color: #607162; font-size: 8px; }
+.scene-image-name { display: block; margin-top: 5px; color: #849087; font-size: 8px; }
 .lower-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .voice-panel, .publish-panel { min-height: 178px; padding: 14px 15px 12px; }
 .compact-heading { margin-bottom: 12px; }
@@ -221,6 +225,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .tiny-select { padding: 2px; border: 0; background: transparent; color: #a1a7a1; cursor: pointer; }
 .voice-actions { margin-top: 8px; display: flex; align-items: center; gap: 9px; }
 .license-confirm { margin-top: 8px; display: flex; align-items: center; gap: 6px; color: #858d86; font-size: 8px; }
+.telugu-voice-controls { margin-top: 9px; padding: 8px; border: 1px solid #e5ece4; border-radius: 6px; background: #fbfdfb; }
+.telugu-voice-controls > label { display: block; margin-bottom: 5px; color: #788279; font-size: 8px; letter-spacing: .7px; font-weight: 700; }
+.telugu-voice-controls textarea { width: 100%; min-height: 58px; resize: vertical; border: 1px solid #e6ebe5; border-radius: 5px; padding: 7px; color: #4f5a52; font-family: "Noto Sans Telugu", sans-serif; font-size: 11px; line-height: 1.6; }
+.telugu-speed-row { margin-top: 7px; display: grid; grid-template-columns: auto 1fr 34px; align-items: center; gap: 7px; color: #7d867f; font-size: 8px; }
+.telugu-speed-row input { width: 100%; accent-color: #4a875b; }
+.telugu-speed-row strong { text-align: right; color: #55745e; }
+.approve-voice { height: 29px; margin-left: auto; border: 1px solid #dce8dd; background: #f8fbf8; color: #4f7859; font-size: 9px; }
 .license-confirm input { width: 12px; height: 12px; margin: 0; accent-color: #4a875b; }
 .voice-generate { height: 29px; border: 1px solid #e4eae3; background: white; color: #607162; font-size: 9px; }
 .voice-generate:hover:not(:disabled) { background: #f8faf8; }
