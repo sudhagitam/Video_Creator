@@ -6,7 +6,7 @@
   <title>{{ title }}</title>
   <link rel="stylesheet" href="slide.css">
 </head>
-<body class="{{ 'aviation' if aviation else 'general' }} {{ 'diagram' if diagram else 'opening' }} {{ 'vertical' if vertical else 'landscape' }}">
+<body class="{{ 'aviation' if aviation else 'general' }} {{ 'diagram' if diagram else 'opening' }} {{ 'vertical' if vertical else 'landscape' }} {{ theme }}">
   <main class="frame">
     <div class="sky-glow"></div>
     <header><span>FIELD NOTES&nbsp; / &nbsp;{{ topic }}</span><span>{{ scene_number }} / {{ scene_total }}</span></header>
@@ -15,7 +15,23 @@
       <h1>{{ title }}</h1>
       <p>{{ narration }}</p>
     </section>
-    {% if aviation %}
+    {% if narration_workflow and bullet_points %}
+    <section class="educational-visual" aria-label="Key ideas and concept flow">
+      <div class="visual-heading">KEY IDEAS</div>
+      <ul class="idea-list">
+        {% for point in bullet_points %}
+        <li><span>{{ "%02d"|format(loop.index) }}</span>{{ point }}</li>
+        {% endfor %}
+      </ul>
+      {% if diagram_nodes|length > 1 %}
+      <div class="concept-flow" aria-label="Concept sequence">
+        {% for node in diagram_nodes %}
+        <span>{{ node }}</span>{% if not loop.last %}<b aria-hidden="true">→</b>{% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% elif aviation %}
     {% if diagram %}
     <svg class="illustration forces" viewBox="0 0 700 430" role="img" aria-label="Airflow and lift around a wing">
       <defs>

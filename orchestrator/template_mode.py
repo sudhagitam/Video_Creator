@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from orchestrator import storage
+from orchestrator import local_config, storage
 
 PATTERNS = ("discovery", "invention", "scientific_explanation")
 
@@ -134,40 +134,51 @@ def _safe_durations(scene_count: int, durations: list[int] | None) -> list[int]:
 
 
 def rank_pattern(topic: str, pattern: str) -> float:
-    """Optional scikit-learn ranking after 12 labeled feedback rows."""
+    """Rank using stored feedback without fitting a model during generation."""
     with closing(_connect()) as connection:
         rows = connection.execute("SELECT topic,pattern,decision FROM template_feedback").fetchall()
-    if len(rows) < 12:
-        preferred = {"discovery": 0.9, "invention": 0.82, "scientific_explanation": 0.86}
+    preferred = {"discovery": 0.9, "invention": 0.82, "scientific_explanation": 0.86}
+    matching = [row for row in rows if row["pattern"] == pattern]
+    if not matching:
         return preferred.get(pattern, 0.75)
-    try:
-        from sklearn.feature_extraction.text import TfidfVectorizer
-        from sklearn.linear_model import LogisticRegression
-    except Exception:
-        preferred = {"discovery": 0.9, "invention": 0.82, "scientific_explanation": 0.86}
-        return preferred.get(pattern, 0.75)
-    texts = [f"{row['topic']} {row['pattern']}" for row in rows]
-    labels = [1 if row["decision"] == "approved" else 0 for row in rows]
-    if len(set(labels)) < 2:
-        preferred = {"discovery": 0.9, "invention": 0.82, "scientific_explanation": 0.86}
-        return preferred.get(pattern, 0.75)
-    vectorizer = TfidfVectorizer(lowercase=True)
-    matrix = vectorizer.fit_transform(texts)
-    model = LogisticRegression(max_iter=200)
-    model.fit(matrix, labels)
-    candidate = vectorizer.transform([f"{topic} {pattern}"])
-    score = float(model.predict_proba(candidate)[0][-1])
-    return round(min(1.0, max(0.0, score)), 4)
+    pattern_score = (sum(row["decision"] == "approved" for row in matching) + 1) / (len(matching) + 2)
+    query_terms = set(topic.lower().split())
+    similar = [
+        row for row in matching
+        if query_terms.intersection(set(row["topic"].lower().split()))
+    ]
+    if similar:
+        topic_score = (sum(row["decision"] == "approved" for row in similar) + 1) / (len(similar) + 2)
+        pattern_score = (pattern_score + topic_score) / 2
+    return round(min(1.0, max(0.0, pattern_score)), 4)
 
 
 def generate_template(topic: str, language: Literal["te", "en"] = "en", scene_count: int = 2,
                       durations: list[int] | None = None, pattern: str = "discovery",
                       preferred_visual: str = "cinematic realistic documentary") -> dict:
-    import hashlib
+    if pattern not in PATTERNS:
+        pattern = "discovery"
+    sources = retrieve(topic, language)
+    pattern_score = rank_pattern(topic, pattern)
+    knowledge_fingerprint = hashlib.sha256(json.dumps(
+        [{"sourceId": source["sourceId"], "excerpt": source["excerpt"], "retrievedAt": source["retrievedAt"]} for source in sources],
+        ensure_ascii=False,
+        sort_keys=True,
+    ).encode("utf-8")).hexdigest()
     cache_dir = storage.DB_PATH.parent.parent / "output" / "cache" / "scripts"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    material = json.dumps({"topic": topic, "language": language, "sceneCount": scene_count,
-                           "durations": durations, "pattern": pattern, "visual": preferred_visual}, ensure_ascii=False, sort_keys=True)
+    material = json.dumps({
+        "templateVersion": 2,
+        "topic": topic,
+        "language": language,
+        "sceneCount": scene_count,
+        "durations": durations,
+        "pattern": pattern,
+        "patternScore": pattern_score,
+        "visual": preferred_visual,
+        "knowledgeFingerprint": knowledge_fingerprint,
+        "configurationVersions": local_config.configuration_versions(),
+    }, ensure_ascii=False, sort_keys=True)
     cache_key = hashlib.sha256(material.encode("utf-8")).hexdigest()
     cache_file = cache_dir / f"template-{cache_key}.json"
     if cache_file.is_file():
@@ -177,12 +188,9 @@ def generate_template(topic: str, language: Literal["te", "en"] = "en", scene_co
             return cached
         except (json.JSONDecodeError, OSError):
             pass
-    if pattern not in PATTERNS:
-        pattern = "discovery"
     scene_durations = _safe_durations(scene_count, durations)
     if not scene_durations:
         raise ValueError("durations must contain exactly one value per scene")
-    sources = retrieve(topic, language)
     title_en = topic if topic.strip() else "A Scientific Discovery"
     title = title_en
     if language == "te":
@@ -314,7 +322,7 @@ def generate_template(topic: str, language: Literal["te", "en"] = "en", scene_co
         "provider": "template",
         "mock": False,
         "language": language,
-        "pattern": rank_pattern(topic, pattern),
+        "pattern": pattern_score,
     }
     try:
         cache_file.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
@@ -339,4 +347,10 @@ def feedback_summary() -> dict:
         approved = connection.execute("SELECT COUNT(*) FROM template_feedback WHERE decision='approved'").fetchone()[0]
         rejected = connection.execute("SELECT COUNT(*) FROM template_feedback WHERE decision='rejected'").fetchone()[0]
         patterns = connection.execute("SELECT pattern,COUNT(*) AS count FROM template_feedback GROUP BY pattern ORDER BY count DESC").fetchall()
-    return {"approved": approved, "rejected": rejected, "patterns": [{"pattern": row["pattern"], "count": row["count"]} for row in patterns], "mlEnabled": approved + rejected >= 12}
+    return {
+        "approved": approved,
+        "rejected": rejected,
+        "patterns": [{"pattern": row["pattern"], "count": row["count"]} for row in patterns],
+        "mlEnabled": False,
+        "rankingMode": "deterministic_feedback",
+    }

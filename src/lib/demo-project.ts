@@ -82,7 +82,7 @@ export const demoProject: VideoProject = {
   status: "draft",
   createdAt: "2026-03-22T09:00:00.000Z",
   updatedAt: "2026-03-22T09:00:00.000Z",
-  settings: { aspectRatio: "16:9", voice: "te-IN-Standard-A", music: "none" },
+  settings: { aspectRatio: "16:9", voice: "te_IN-google-medium", music: "none" },
   youtube: {
     title: "విమానం ఎలా ఎగురుతుంది? | లిఫ్ట్ వెనుక ఉన్న సైన్స్",
     description: "విమాన రెక్కలు గాలిని ఎలా మళ్లిస్తాయి, లిఫ్ట్ ఎలా ఏర్పడుతుంది, నాలుగు బలాలు విమానాన్ని ఎలా నియంత్రిస్తాయి? చిన్న ప్రయోగంతో తెలుసుకుందాం.",

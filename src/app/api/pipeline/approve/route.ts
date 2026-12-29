@@ -4,7 +4,12 @@ import { z } from "zod";
 
 export const maxDuration = 60;
 
-const RequestSchema = z.object({ project: z.record(z.string(), z.unknown()) });
+const RequestSchema = z.object({
+  project: z.record(z.string(), z.unknown()),
+  humanApproved: z.literal(true),
+  qualityReviewAcknowledged: z.literal(true),
+  approvalStatement: z.string().trim().min(8).max(500)
+});
 
 export async function POST(request: Request) {
   try {

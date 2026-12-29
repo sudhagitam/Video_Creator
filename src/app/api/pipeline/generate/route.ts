@@ -8,6 +8,7 @@ const RequestSchema = z.object({
   topic: z.string().trim().min(2).max(240),
   language: z.enum(["te", "en"]),
   sceneCount: z.number().int().min(2).max(12).default(2),
+  targetDurationMinutes: z.number().int().min(1).max(30).default(15),
   durations: z.array(z.number().int().min(3).max(600)).max(12).optional(),
   pattern: z.enum(["discovery", "invention", "scientific_explanation"]).default("discovery"),
   preferredVisual: z.string().max(500).default("cinematic realistic documentary")

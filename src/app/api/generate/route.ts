@@ -10,6 +10,8 @@ const RequestSchema = z.object({
   sourceText: z.string().max(40_000).default(""),
   aspectRatio: z.enum(["16:9", "9:16"]).default("16:9"),
   sceneCount: z.number().int().min(2).max(12).default(5),
+  targetDurationMinutes: z.number().int().min(1).max(30).default(15),
+  verificationMode: z.enum(["auto", "required", "none"]).default("auto"),
   projectId: z.string().uuid().optional()
 });
 

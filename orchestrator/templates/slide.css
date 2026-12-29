@@ -1,7 +1,7 @@
 @page { size: 1280px 720px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { width: 1280px; height: 720px; margin: 0; overflow: hidden; }
-body { color: #f4f2e9; font-family: "Segoe UI", Arial, sans-serif; background: #101e2a; }
+body { color: #f4f2e9; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Telugu", Arial, sans-serif; background: #101e2a; }
 .frame { position: relative; width: 1280px; height: 720px; overflow: hidden; isolation: isolate; padding: 42px 62px; background: linear-gradient(112deg,#0d1b29 0%,#183342 55%,#24495a 100%); }
 .frame::after { content: ""; position: absolute; z-index: -1; inset: 0; opacity: .12; background-image: radial-gradient(#e3e5d9 0.6px,transparent .6px); background-size: 7px 7px; }
 .sky-glow { position: absolute; z-index: -1; width: 560px; height: 560px; right: 5%; top: 18%; border-radius: 50%; background: radial-gradient(circle,#e6aa6544 0%,#dd996525 39%,transparent 72%); }
@@ -9,7 +9,7 @@ header, footer { position: absolute; left: 62px; right: 62px; display: flex; jus
 header { top: 42px; } footer { bottom: 30px; font-size: 10px; letter-spacing: 1.7px; }
 .copy { position: absolute; z-index: 2; top: 164px; left: 72px; width: 480px; }
 .eyebrow { color: #f0bf77; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
-h1 { margin: 16px 0; max-width: 480px; color: #fff8e9; font-family: Georgia,serif; font-size: 58px; line-height: 1.06; font-weight: 500; letter-spacing: -1.3px; }
+h1 { margin: 16px 0; max-width: 480px; color: #fff8e9; font-family: Georgia, "Nirmala UI", "Noto Serif Telugu", serif; font-size: 58px; line-height: 1.06; font-weight: 500; letter-spacing: -1.3px; }
 .copy p { max-width: 450px; margin: 18px 0 0; color: #d4dedb; font-size: 21px; line-height: 1.52; }
 .illustration { position: absolute; z-index: 1; width: 690px; height: 430px; right: 48px; top: 180px; overflow: visible; }
 .sun { fill: #efbd79; opacity: .86; filter: drop-shadow(0 0 35px #e6a55e88); }
@@ -17,6 +17,14 @@ h1 { margin: 16px 0; max-width: 480px; color: #fff8e9; font-family: Georgia,seri
 .plane-shadow { fill: #080f18; opacity: .28; transform: translateY(10px); }.plane { fill: #eef0e6; stroke: #c7d5d1; stroke-width: 2; }
 .contrail { fill: none; stroke: #c3d7dd; stroke-width: 2; opacity: .43; stroke-dasharray: 5 9; }
 .horizon { stroke: #bad0cc; stroke-width: 1; opacity: .24; }
+.educational-visual { position: absolute; z-index: 1; top: 169px; right: 58px; width: 610px; min-height: 390px; padding: 27px 28px; border: 1px solid #a9d8e833; border-radius: 18px; background: linear-gradient(145deg,#173142df,#0c1a28e8); box-shadow: 0 22px 65px #07111c55; }
+.visual-heading { color: #8edbe9; font-size: 12px; font-weight: 700; letter-spacing: 2.5px; }
+.idea-list { display: grid; gap: 12px; margin: 18px 0 22px; padding: 0; list-style: none; }
+.idea-list li { min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 10px 13px; border: 1px solid #b5dce31f; border-radius: 9px; background: #d7eff008; color: #f2f6f3; font-size: 17px; line-height: 1.3; }
+.idea-list li > span { flex: 0 0 28px; color: #f0bf77; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.concept-flow { display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 16px; border-top: 1px solid #d5e8e51c; }
+.concept-flow span { max-width: 145px; padding: 10px 12px; overflow: hidden; border: 1px solid #65c5d044; border-radius: 8px; background: #4bc7d10d; color: #d8f7f5; font-size: 12px; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.concept-flow b { color: #f0bf77; font-size: 17px; }
 .forces { right: 23px; top: 172px; width: 694px; }
 .flow { fill: none; stroke: #a9d8e8; stroke-width: 2.5; stroke-dasharray: 7 8; opacity: .84; }
 .flow-low { fill: none; stroke: #a9d8e8; stroke-width: 2.5; stroke-dasharray: 6 7; opacity: .8; }
@@ -25,6 +33,10 @@ h1 { margin: 16px 0; max-width: 480px; color: #fff8e9; font-family: Georgia,seri
 .general .orbit-visual { position: absolute; width: 410px; height: 410px; right: 115px; top: 174px; border: 1px solid #a9d8e833; border-radius: 50%; box-shadow: 0 0 100px #70c0d21c,inset 0 0 90px #70c0d218; }
 .orbit-visual i,.orbit-visual b,.orbit-visual span,.orbit-visual em { position: absolute; border-radius: 50%; background: #ecc181; box-shadow: 0 0 32px #ecc18199; }
 .orbit-visual i { width: 105px; height: 105px; top: 152px; left: 152px; }.orbit-visual b { width: 26px; height: 26px; top: 36px; left: 110px; background: #9cd4df; }.orbit-visual span { width: 18px; height: 18px; bottom: 49px; right: 71px; background: #e89072; }.orbit-visual em { width: 12px; height: 12px; top: 202px; right: 4px; background: #e6e8df; }
+.theme-purple .frame { background: linear-gradient(112deg,#15162e 0%,#30284d 55%,#50376a 100%); }.theme-purple .sky-glow { background: radial-gradient(circle,#b492e044 0%,#8467c525 39%,transparent 72%); }
+.theme-nature .frame { background: linear-gradient(112deg,#10251f 0%,#1d4539 55%,#32624b 100%); }.theme-nature .sky-glow { background: radial-gradient(circle,#a6d88c44 0%,#69b67c25 39%,transparent 72%); }
+.theme-warm .frame { background: linear-gradient(112deg,#271b27 0%,#4a2d36 55%,#735039 100%); }.theme-warm .sky-glow { background: radial-gradient(circle,#f0bd7744 0%,#dd996525 39%,transparent 72%); }
+.theme-light .frame { color: #172635; background: linear-gradient(112deg,#dceaf0 0%,#eef1e8 55%,#d1e4e6 100%); }.theme-light header,.theme-light footer { color: #354e5c; }.theme-light h1 { color: #142a39; }.theme-light .copy p { color: #294354; }
 .vertical, html:has(.vertical), body.vertical { width: 720px; height: 1280px; }
 .vertical .frame { width: 720px; height: 1280px; padding: 38px 42px; }
 .vertical header, .vertical footer { left: 42px; right: 42px; font-size: 10px; letter-spacing: 1.4px; }
@@ -34,4 +46,5 @@ h1 { margin: 16px 0; max-width: 480px; color: #fff8e9; font-family: Georgia,seri
 .vertical .copy p { max-width: 610px; font-size: 21px; line-height: 1.48; }
 .vertical .illustration { width: 620px; height: 385px; right: 50px; top: 710px; }
 .vertical .forces { width: 620px; right: 50px; top: 698px; }
+.vertical .educational-visual { top: 660px; right: 50px; width: 620px; min-height: 400px; }
 .vertical.general .orbit-visual { width: 375px; height: 375px; right: 172px; top: 720px; }

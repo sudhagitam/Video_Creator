@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "mcp:local": "tsx mcp/server.ts",
     "worker": "tsx worker/index.ts",
     "pipeline": "python -m uvicorn orchestrator.main:app --host 127.0.0.1 --port 7860 --workers 1",
     "voice:download": "python -m piper.download_voices --download-dir models en_US-joe-medium",
@@ -15,6 +16,7 @@
     "test:pipeline": "python -m unittest discover -s orchestrator/tests -v"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@next/env": "^15.5.31",
     "@supabase/supabase-js": "^2.57.0",
     "lucide-react": "^0.468.0",
