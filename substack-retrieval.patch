@@ -1,0 +1,170 @@
+diff --git a/orchestrator/knowledge.py b/orchestrator/knowledge.py
+new file mode 100644
+index 0000000..eac2d3b
+--- /dev/null
++++ b/orchestrator/knowledge.py
+@@ -0,0 +1,102 @@
++"""Index permitted Substack posts and retrieve short passages for the Story Agent."""
++from __future__ import annotations
++
++import argparse
++import re
++import sqlite3
++import urllib.request
++import xml.etree.ElementTree as ET
++from contextlib import closing
++from html.parser import HTMLParser
++from pathlib import Path
++
++from orchestrator import storage
++
++DEFAULT_FEED = "https://sarathvaddi.substack.com/feed"
++CONTENT_TAG = "{http://purl.org/rss/1.0/modules/content/}encoded"
++STOPWORDS = {"the", "and", "for", "how", "why", "what", "are", "does", "with", "your", "about", "can", "work", "works"}
++
++
++class _Text(HTMLParser):
++    def __init__(self):
++        super().__init__()
++        self.parts: list[str] = []
++
++    def handle_data(self, data):
++        self.parts.append(data)
++
++
++def _plain(html: str) -> str:
++    parser = _Text()
++    parser.feed(html)
++    parser.close()
++    return " ".join(" ".join(parser.parts).split())
++
++
++def _connect() -> sqlite3.Connection:
++    storage.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
++    connection = sqlite3.connect(storage.DB_PATH, timeout=30)
++    connection.execute("CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(title, body, url UNINDEXED)")
++    return connection
++
++
++def ingest(xml: bytes, words: int = 150) -> int:
++    """Add or refresh every post in an RSS document. Returns the number of posts."""
++    count = 0
++    with closing(_connect()) as connection, connection:
++        for item in ET.fromstring(xml).iter("item"):
++            title = (item.findtext("title") or "").strip()
++            url = (item.findtext("link") or "").strip()
++            tokens = _plain(item.findtext(CONTENT_TAG) or item.findtext("description") or "").split()
++            if not url or not tokens:
++                continue
++            connection.execute("DELETE FROM passages WHERE url = ?", (url,))
++            connection.executemany(
++                "INSERT INTO passages (title, body, url) VALUES (?, ?, ?)",
++                [(title, " ".join(tokens[i:i + words]), url) for i in range(0, len(tokens), words)],
++            )
++            count += 1
++    return count
++
++
++def search(topic: str, max_chars: int = 5000) -> tuple[str, list[str]]:
++    """Return matching passages and their post URLs, sized for a small context window."""
++    terms = [t for t in re.findall(r"[a-z0-9]+", topic.lower()) if len(t) > 1 and t not in STOPWORDS]
++    if not terms:
++        return "", []
++    query = " OR ".join(f'"{term}"' for term in terms)
++    with closing(_connect()) as connection:
++        rows = connection.execute(
++            "SELECT title, body, url FROM passages WHERE passages MATCH ? ORDER BY bm25(passages, 5.0, 1.0) LIMIT 8",
++            (query,),
++        ).fetchall()
++    blocks: list[str] = []
++    urls: list[str] = []
++    used = 0
++    for title, body, url in rows:
++        block = f"From '{title}': {body}"
++        if used + len(block) > max_chars:
++            break
++        blocks.append(block)
++        used += len(block) + 2
++        if url not in urls:
++            urls.append(url)
++    return "\n\n".join(blocks), urls
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--feed", default=DEFAULT_FEED)
++    parser.add_argument("--file", type=Path, help="Use a saved copy of the feed instead of downloading it.")
++    args = parser.parse_args()
++    if args.file:
++        xml = args.file.read_bytes()
++    else:
++        request = urllib.request.Request(args.feed, headers={"User-Agent": "Mozilla/5.0"})
++        with urllib.request.urlopen(request, timeout=30) as response:
++            xml = response.read()
++    print(f"Indexed {ingest(xml)} posts.")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/orchestrator/main.py b/orchestrator/main.py
+index 235052b..10367a5 100644
+--- a/orchestrator/main.py
++++ b/orchestrator/main.py
+@@ -18,7 +18,7 @@ from fastapi import FastAPI, HTTPException
+ from fastapi.responses import FileResponse, Response
+ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+ 
+-from orchestrator import rendering, storage
++from orchestrator import knowledge, rendering, storage
+ 
+ OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+@@ -244,6 +244,10 @@ def health():
+ 
+ @app.post("/v1/generate")
+ def generate_script(request: GenerateRequest):
++    source_urls: list[str] = []
++    if not request.sourceText.strip():
++        passages, source_urls = knowledge.search(request.topic)
++        request.sourceText = passages
+     facts = request.sourceText.strip() or "(No supplied facts. Flag scientific claims for human verification.)"
+     story_prompt = f"""Write exactly {request.sceneCount} cinematic science-video scenes in English.
+ Topic: {request.topic}
+@@ -307,7 +311,8 @@ Script JSON: {json.dumps({"title": title, "scenes": [scene.model_dump() for scen
+         "qualityReview": final_review.model_dump(),
+         "youtube": {
+             "title": title,
+-            "description": f"A locally generated educational story about {request.topic}. Verify every scientific claim before publishing.",
++            "description": f"A locally generated educational story about {request.topic}. Verify every scientific claim before publishing."
++                + ("\n\nSources (Sarath Vaddi):\n" + "\n".join(source_urls) if source_urls else ""),
+             "thumbnailPrompt": f"Cinematic educational illustration about {request.topic}, no text, {request.aspectRatio}.",
+         },
+         "provider": "ollama",
+diff --git a/orchestrator/tests/test_knowledge.py b/orchestrator/tests/test_knowledge.py
+new file mode 100644
+index 0000000..738d402
+--- /dev/null
++++ b/orchestrator/tests/test_knowledge.py
+@@ -0,0 +1,22 @@
++import tempfile
++import unittest
++from pathlib import Path
++from unittest import mock
++
++from orchestrator import knowledge, storage
++
++FEED = b"""<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
++<title>Transformers</title><link>https://example.com/p/t</link>
++<content:encoded><![CDATA[<p>Attention weighs which words matter.</p>]]></content:encoded>
++</item></channel></rss>"""
++
++
++class KnowledgeTest(unittest.TestCase):
++    def test_ingest_is_repeatable_and_searchable(self):
++        with tempfile.TemporaryDirectory() as folder, mock.patch.object(storage, "DB_PATH", Path(folder) / "t.db"):
++            knowledge.ingest(FEED)
++            self.assertEqual(knowledge.ingest(FEED), 1)
++            text, urls = knowledge.search("How does attention work?")
++            self.assertEqual(text.count("Attention weighs"), 1)
++            self.assertEqual(urls, ["https://example.com/p/t"])
++            self.assertEqual(knowledge.search("volcano"), ("", []))
