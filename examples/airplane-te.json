@@ -1,0 +1,76 @@
+{
+  "id": "demo-airplane-telugu",
+  "title": "విమానం గాలిలో ఎలా ఎగురుతుంది?",
+  "topic": "విమానం ఎలా ఎగురుతుంది?",
+  "language": "te",
+  "status": "draft",
+  "aspectRatio": "16:9",
+  "script": [
+    "ఒక భారీ విమానం… వేల కిలోల బరువుతో… గాలిలో ఎలా తేలుతుంది? అసలు దాన్ని పైకి ఎత్తేది ఏ శక్తి?",
+    "రెక్కల ఆకారం గాలి ప్రవాహాన్ని మార్చుతుంది. విమానం ఎగరడానికి గాలి పైభాగంలో వేగంగా వెళ్లడమే ఏకైక కారణం కాదు.",
+    "ఇంజిన్లు విమానాన్ని ముందుకు నెడతాయి. రెక్కలు గాలిని కిందికి మళ్లిస్తాయి; దానికి ప్రతిస్పందనగా రెక్కపైకి బలం పనిచేస్తుంది.",
+    "కాగితపు పట్టీని వేర్వేరు కోణాల్లో పట్టుకుని దానిపై మెల్లగా గాలి ఊదండి. కాగితం ఎలా కదులుతుందో గమనించండి. ఇది సరళమైన నమూనా మాత్రమే; విమాన రెక్క పూర్తి ప్రవర్తనను ఇది చూపదు.",
+    "రెక్క ఆకారం, దాడి కోణం, గాలి వేగం కలిసి లిఫ్ట్‌ను ప్రభావితం చేస్తాయి. గాలిని కిందికి మళ్లించడం కూడా లిఫ్ట్‌లో ముఖ్యమైన భాగం.",
+    "విమానంపై లిఫ్ట్, బరువు, థ్రస్ట్, డ్రాగ్ పనిచేస్తాయి. ఈ బలాల సమతుల్యత దాని కదలికను నిర్ణయిస్తుంది.",
+    "తర్వాత విమానం ఎగరడం చూసినప్పుడు, దాని రెక్కలు గాలిని ఎలా మళ్లిస్తున్నాయో గుర్తు చేసుకోండి. ప్రశ్నలు అడిగితే మన చుట్టూ ఉన్న విజ్ఞానం కనిపిస్తుంది!"
+  ],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "section": "hook",
+      "title": "గాలిలో ఎగిరే భారీ యంత్రం",
+      "narration": "ఒక భారీ విమానం… వేల కిలోల బరువుతో… గాలిలో ఎలా తేలుతుంది? అసలు దాన్ని పైకి ఎత్తేది ఏ శక్తి?",
+      "visualPrompt": "Wide documentary shot of a passenger airplane ascending through golden sunrise clouds, gentle camera push-in, scientifically plausible aircraft, no text, 16:9.",
+      "durationSeconds": 8
+    },
+    {
+      "id": "scene-2",
+      "section": "problem",
+      "title": "అసలు పైకి ఎత్తేది ఏది?",
+      "narration": "రెక్కల ఆకారం గాలి ప్రవాహాన్ని మార్చుతుంది. విమానం ఎగరడానికి గాలి పైభాగంలో వేగంగా వెళ్లడమే ఏకైక కారణం కాదు.",
+      "visualPrompt": "Clean educational cutaway of an airplane wing interacting with airflow in a blue studio, subtle flow ribbons, no equations or labels, 16:9.",
+      "durationSeconds": 12
+    },
+    {
+      "id": "scene-3",
+      "section": "reasoning",
+      "title": "రెక్క గాలిని కిందికి మళ్లిస్తుంది",
+      "narration": "ఇంజిన్లు విమానాన్ని ముందుకు నెడతాయి. రెక్కలు గాలిని కిందికి మళ్లిస్తాయి; దానికి ప్రతిస్పందనగా రెక్కపైకి బలం పనిచేస్తుంది.",
+      "visualPrompt": "Close cinematic view of an aircraft wing in flight, translucent airflow gently directed downward behind the wing, accurate educational documentary visualization, 16:9.",
+      "durationSeconds": 11
+    },
+    {
+      "id": "scene-4",
+      "section": "experiment",
+      "title": "ఇంట్లో చిన్న ప్రయోగం",
+      "narration": "కాగితపు పట్టీని వేర్వేరు కోణాల్లో పట్టుకుని దానిపై మెల్లగా గాలి ఊదండి. కాగితం ఎలా కదులుతుందో గమనించండి. ఇది సరళమైన నమూనా మాత్రమే; విమాన రెక్క పూర్తి ప్రవర్తనను ఇది చూపదు.",
+      "visualPrompt": "Hands conducting a safe paper-strip airflow demonstration with a small desk fan in a bright home science setup, no unsafe equipment, 16:9.",
+      "durationSeconds": 12
+    },
+    {
+      "id": "scene-5",
+      "section": "discovery",
+      "title": "లిఫ్ట్ ఎలా ఏర్పడుతుంది?",
+      "narration": "రెక్క ఆకారం, దాడి కోణం, గాలి వేగం కలిసి లిఫ్ట్‌ను ప్రభావితం చేస్తాయి. గాలిని కిందికి మళ్లించడం కూడా లిఫ్ట్‌లో ముఖ్యమైన భాగం.",
+      "visualPrompt": "Cinematic 3D educational visualization of airflow redirected downward by an aircraft wing, soft upward glow, no text or unsupported equations, 16:9.",
+      "durationSeconds": 12
+    },
+    {
+      "id": "scene-6",
+      "section": "explanation",
+      "title": "నాలుగు బలాల సమతుల్యత",
+      "narration": "విమానంపై లిఫ్ట్, బరువు, థ్రస్ట్, డ్రాగ్ పనిచేస్తాయి. ఈ బలాల సమతుల్యత దాని కదలికను నిర్ణయిస్తుంది.",
+      "visualPrompt": "Balanced cinematic airplane visualization with four simple directional arrows for lift, weight, thrust, and drag, clean educational composition without labels, 16:9.",
+      "durationSeconds": 12
+    },
+    {
+      "id": "scene-7",
+      "section": "conclusion",
+      "title": "ఆకాశాన్ని అర్థం చేసుకుందాం",
+      "narration": "తర్వాత విమానం ఎగరడం చూసినప్పుడు, దాని రెక్కలు గాలిని ఎలా మళ్లిస్తున్నాయో గుర్తు చేసుకోండి. ప్రశ్నలు అడిగితే మన చుట్టూ ఉన్న విజ్ఞానం కనిపిస్తుంది!",
+      "visualPrompt": "Passenger plane silhouette gliding into a warm sunset above clouds, hopeful documentary finale, plausible aircraft proportions, no text, 16:9.",
+      "durationSeconds": 8
+    }
+  ],
+  "notes": "Editorial sample only. No AI images, narration, licensed music, or facts beyond the reviewed script are included. Fact-check claims and follow your local safety guidance before publishing."
+}

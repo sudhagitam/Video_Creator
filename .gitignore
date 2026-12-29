@@ -1,0 +1,13 @@
+.next/
+node_modules/
+.env*
+!.env.example
+dist/
+coverage/
+output/
+data/
+models/*.onnx
+models/*.onnx.json
+__pycache__/
+*.py[cod]
+*.log

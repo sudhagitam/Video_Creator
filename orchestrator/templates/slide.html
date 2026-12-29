@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="slide.css">
+</head>
+<body class="{{ 'aviation' if aviation else 'general' }} {{ 'diagram' if diagram else 'opening' }} {{ 'vertical' if vertical else 'landscape' }}">
+  <main class="frame">
+    <div class="sky-glow"></div>
+    <header><span>FIELD NOTES&nbsp; / &nbsp;{{ topic }}</span><span>{{ scene_number }} / {{ scene_total }}</span></header>
+    <section class="copy">
+      <span class="eyebrow">{{ section }}</span>
+      <h1>{{ title }}</h1>
+      <p>{{ narration }}</p>
+    </section>
+    {% if aviation %}
+    {% if diagram %}
+    <svg class="illustration forces" viewBox="0 0 700 430" role="img" aria-label="Airflow and lift around a wing">
+      <defs>
+        <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1L10 6L1 11" fill="none" stroke="#a9d8e8" stroke-width="2"/></marker>
+        <marker id="lift" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1L10 6L1 11" fill="none" stroke="#f1bc6d" stroke-width="2"/></marker>
+      </defs>
+      <path class="flow" d="M52 117 C194 117 181 182 314 185 S505 172 642 176" marker-end="url(#arrow)"/>
+      <path class="flow" d="M52 157 C183 157 203 204 319 204 S503 202 642 211" marker-end="url(#arrow)"/>
+      <path class="flow" d="M52 252 C200 252 197 274 317 266 S506 242 642 246" marker-end="url(#arrow)"/>
+      <path class="flow-low" d="M328 275 C348 320 351 347 351 388" marker-end="url(#arrow)"/>
+      <path class="wing" d="M177 226 Q280 159 471 221 Q383 229 177 226Z"/>
+      <path class="lift-arrow" d="M398 215 L398 92" marker-end="url(#lift)"/>
+      <text x="415" y="120" class="label accent">LIFT</text>
+      <text x="60" y="91" class="label">AIRFLOW</text>
+      <text x="361" y="377" class="label">AIR DEFLECTED DOWNWARD</text>
+      <path class="horizon" d="M0 407 H700"/>
+    </svg>
+    {% else %}
+    <svg class="illustration aircraft" viewBox="0 0 700 430" role="img" aria-label="Airplane in flight">
+      <circle class="sun" cx="513" cy="112" r="43"/>
+      <path class="cloud" d="M65 251 C75 224 102 215 124 230 C133 200 182 196 195 231 C230 219 249 241 251 264 H72Z"/>
+      <path class="cloud distant" d="M443 305 C454 282 477 280 492 292 C505 265 543 266 556 296 C582 288 604 302 607 320 H447Z"/>
+      <path class="plane-shadow" d="M148 225 L355 205 L515 153 L552 158 L429 216 L565 229 L583 246 L406 238 L331 273 L303 268 L342 232 L161 247Z"/>
+      <path class="plane" d="M143 207 L350 191 L508 144 L546 149 L424 204 L571 219 L590 236 L400 226 L323 262 L295 256 L335 221 L154 229Z"/>
+      <path class="contrail" d="M113 239 C60 256 42 273 18 289"/>
+      <path class="horizon" d="M0 407 H700"/>
+    </svg>
+    {% endif %}
+    {% else %}
+    <div class="orbit-visual" aria-hidden="true"><i></i><b></b><span></span><em></em></div>
+    {% endif %}
+    <footer><span>SCIENCE, MADE VISIBLE</span><span>LOCAL STUDIO&nbsp; · &nbsp;NO CLOUD GENERATION</span></footer>
+  </main>
+</body>
+</html>
